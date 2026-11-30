@@ -1,6 +1,6 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { storage } from '../api/client';
+import { storage } from '../services/storage/storage';
 import { AppTheme, darkTheme, lightTheme } from './theme';
 
 export type ColorScheme = 'light' | 'dark';
