@@ -48,8 +48,14 @@ export const componentTokens = {
   location: {
     mapHeight: 280,
   },
+  ocr: {
+    lineHeight: 10,
+  },
   system: {
     statusBar: 'dark' as const,
+  },
+  navigation: {
+    logoutIconSize: 36,
   },
   menu: {
     maxHeight: 240,
