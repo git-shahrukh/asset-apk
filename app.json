@@ -4,7 +4,7 @@
     "slug": "asset-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo.jpg",
+    "icon": "./assets/asset-app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -13,10 +13,9 @@
     "android": {
       "package": "com.endureva.assetapp",
       "adaptiveIcon": {
-        "backgroundColor": "#1A73E8",
-        "foregroundImage": "./assets/logo.jpg",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#EFF7FF",
+        "foregroundImage": "./assets/asset-android-foreground.png",
+        "monochromeImage": "./assets/asset-android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -26,7 +25,7 @@
       ]
     },
     "web": {
-      "favicon": "./assets/logo.jpg"
+      "favicon": "./assets/asset-app-icon.png"
     },
     "plugins": [
       "expo-secure-store",

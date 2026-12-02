@@ -7,13 +7,22 @@ import { createRecord, getFields, getRecords } from './api/recordsApi';
 import { getUsers } from './api/userOptionsApi';
 import type { FormValues } from './types';
 
+// Keep fields whose active/inactive status changed in the admin website in sync.
+const FIELDS_REFRESH_INTERVAL_MS = 5_000;
+
 const fieldsQuery = (blockId: string) =>
   queryOptions({ queryKey: ['fields', blockId], queryFn: () => getFields(blockId), staleTime: 10 * 60_000 });
 
 // Active fields of a block that the current role is allowed to see.
 export function useFields(blockId: string) {
   const roleSlug = useAuth((s) => s.user?.roleSlug);
-  return useQuery({ ...fieldsQuery(blockId), select: (fields) => fields.filter((f) => canSeeField(f, roleSlug)) });
+  return useQuery({
+    ...fieldsQuery(blockId),
+    select: (fields) => fields.filter((f) => canSeeField(f, roleSlug)),
+    refetchInterval: FIELDS_REFRESH_INTERVAL_MS,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
 }
 
 // Options for a relationship field: records of the related block, labelled by its title field.
