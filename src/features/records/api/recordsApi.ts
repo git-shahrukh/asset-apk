@@ -1,11 +1,13 @@
 import { ApiError, api } from '../../../services/api/client';
 import type { Field } from '../../../api/types';
-import type { FormValues, PickedFile, RecordItem } from '../types';
+import type { FormValues, PickedFile, RecordItem, SavedRecord, SavedRecordsPage } from '../types';
 
 const PATHS = {
   fields: '/fields/lists', // ?block_id=<block id>          fields of that block
   createRecord: (blockId: string) => `/records/${blockId}/create`, // save record
+  record: (blockId: string, recordId: string) => `/records/${blockId}/${recordId}`,
   relationOptions: (blockId: string) => `/records/${blockId}/relation_list`,
+  savedRecords: (blockId: string) => `/records/${blockId}`,
 };
 
 // Files take longer to send than the normal 20 second timeout allows.
@@ -45,6 +47,54 @@ function toField(f: RawField): Field {
   };
 }
 
+type RawSavedRecord = Record<string, unknown> & {
+  id?: unknown;
+  block_id?: unknown;
+  created_at?: unknown;
+  reference_no?: unknown;
+};
+
+function nullableString(value: unknown): string | null {
+  return value == null ? null : String(value);
+}
+
+function toSavedRecord(record: RawSavedRecord): SavedRecord {
+  const { id, block_id, created_at, reference_no, ...values } = record;
+  if (id == null) throw new ApiError('records contained a record without an id');
+  return {
+    id: String(id),
+    blockId: nullableString(block_id),
+    createdAt: nullableString(created_at),
+    referenceNo: nullableString(reference_no),
+    values,
+  };
+}
+
+function pageNumber(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+// ---------- Saved records (shown in a block's record list) ----------
+export async function getSavedRecords(blockId: string, page = 1): Promise<SavedRecordsPage> {
+  const { data } = await api.get(PATHS.savedRecords(blockId), { params: { limit: 200, page } });
+  if (!Array.isArray(data?.records)) throw new ApiError('records did not return an array');
+
+  return {
+    totalRecord: pageNumber(data.totalRecord),
+    totalPage: pageNumber(data.totalPage),
+    currentPage: pageNumber(data.currentPage, page),
+    perPage: pageNumber(data.perPage, 200),
+    nextPage: data.nextPage === true,
+    prevPage: data.prevPage === true,
+    records: data.records.map((record: unknown) => {
+      if (typeof record !== 'object' || record === null || Array.isArray(record)) {
+        throw new ApiError('records contained an invalid record');
+      }
+      return toSavedRecord(record as RawSavedRecord);
+    }),
+  };
+}
+
 // ---------- Records (used by relationship pickers) ----------
 // Not connected yet: relationship pickers show "Couldn't load the … list" until the
 // records API is shared. Then call it here and map rows to { id, values }.
@@ -77,7 +127,14 @@ export function recordTitle(record: RecordItem, fields: Field[]) {
   const titleField = fields.find((f) => f.isTitle);
   // const value = titleField ? record.values[titleField.id] : undefined;
   const value = (titleField ? record.values[titleField.id] : undefined) ?? record.values.name;
-  return value ? String(value) : `#${record.id.slice(0, 8)}`;
+  if (value == null || value === '') return `#${record.id.slice(0, 8)}`;
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map((item) => typeof item === 'object' ? JSON.stringify(item) : String(item)).join(', ');
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return `#${record.id.slice(0, 8)}`;
+  }
 }
 
 function isPickedFile(value: unknown): value is PickedFile {
@@ -95,19 +152,18 @@ function onlyFilled(values: FormValues): FormValues {
 }
 
 // A browser file's uri can be megabytes of text, so the log shows only its name.
-function logPayload(blockId: string, filled: FormValues) {
+function logPayload(method: 'POST' | 'PUT', path: string, filled: FormValues) {
   const text = JSON.stringify(filled, (_key, value) => (isPickedFile(value) ? `file: ${value.name}` : value), 2);
-  if (__DEV__) console.log(`POST ${PATHS.createRecord(blockId)} payload:`, text);
+  if (__DEV__) console.log(`${method} ${path} payload:`, text);
 }
 
-// save new records in block
-export async function createRecord(blockId: string, values: FormValues): Promise<void> {
+async function saveRecord(method: 'post' | 'put', path: string, values: FormValues): Promise<void> {
   const filled = onlyFilled(values);
   // __DEV__ is false in a release build, so user data never goes to the device log.
-  if (__DEV__) logPayload(blockId, filled);
+  if (__DEV__) logPayload(method.toUpperCase() as 'POST' | 'PUT', path, filled);
 
   if (!Object.values(filled).some(isPickedFile)) {
-    const { data } = await api.post(PATHS.createRecord(blockId), filled);
+    const { data } = await api[method](path, filled);
     if (__DEV__) console.log('Backend response:', data);
     return;
   }
@@ -118,6 +174,20 @@ export async function createRecord(blockId: string, values: FormValues): Promise
     if (isPickedFile(value)) form.append(id, toUploadPart(value));
     else form.append(id, String(value));
   }
-  const { data } = await api.post(PATHS.createRecord(blockId), form, { timeout: UPLOAD_TIMEOUT_MS });
+  const { data } = await api[method](path, form, { timeout: UPLOAD_TIMEOUT_MS });
   if (__DEV__) console.log('Backend response:', data);
+}
+
+// Save new records in a block.
+export async function createRecord(blockId: string, values: FormValues): Promise<void> {
+  return saveRecord('post', PATHS.createRecord(blockId), values);
+}
+
+// Update an existing record using the same field-ID keyed payload format as creation.
+export async function updateRecord(blockId: string, recordId: string, values: FormValues): Promise<void> {
+  return saveRecord('put', PATHS.record(blockId, recordId), values);
+}
+
+export async function deleteRecord(blockId: string, recordId: string): Promise<void> {
+  await api.delete(PATHS.record(blockId, recordId));
 }
