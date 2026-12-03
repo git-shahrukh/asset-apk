@@ -21,6 +21,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { componentTokens, elevation, motion, shape, spacing, typography, useTheme } from '../../theme';
 
 export { colors } from '../../theme';
+export { DataTable } from './DataTable';
+export type { DataTableColumn } from './DataTable';
+export { RowActionMenu } from './RowActionMenu';
 
 const KEYBOARD_GAP = 80;
 
@@ -100,6 +103,7 @@ export function Button({
   icon,
   hasError,
   accessibilityLabel,
+  compact = false,
 }: {
   title: string;
   onPress: () => void;
@@ -109,6 +113,7 @@ export function Button({
   icon?: keyof typeof Ionicons.glyphMap;
   hasError?: boolean;
   accessibilityLabel?: string;
+  compact?: boolean;
 }) {
   const { theme } = useTheme();
   const off = disabled || loading;
@@ -129,12 +134,12 @@ export function Button({
       disabled={off}
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ busy: loading, disabled: off }}
-      style={[styles.button, variantStyle, hasError && { borderColor: theme.colors.error }, off && styles.disabledButton]}
+      style={[styles.button, compact && styles.compactButton, variantStyle, hasError && { borderColor: theme.colors.error }, off && styles.disabledButton]}
     >
       <View style={styles.buttonContent}>
         {loading ? <ActivityIndicator color={textColor} /> : null}
         {!loading && icon ? <Ionicons name={icon} size={componentTokens.iconSize.medium} color={textColor} /> : null}
-        <Text style={[styles.buttonText, { color: textColor }]}>{loading ? 'Please wait…' : title}</Text>
+        <Text style={[styles.buttonText, compact && styles.compactButtonText, { color: textColor }]}>{loading ? 'Please wait…' : title}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -340,8 +345,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.sm,
   },
+  compactButton: { minHeight: componentTokens.button.compactHeight, paddingHorizontal: componentTokens.button.compactHorizontalPadding, marginTop: 0 },
   buttonContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: componentTokens.button.gap },
   buttonText: { ...typography.body, fontWeight: '600' as TextStyle['fontWeight'] },
+  compactButtonText: { ...typography.bodySmall },
   disabledButton: { opacity: motion.opacity.disabled },
   inputBox: {
     minHeight: componentTokens.input.height,
