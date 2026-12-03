@@ -11,8 +11,10 @@ export const componentTokens = {
   },
   button: {
     height: 48,
+    compactHeight: 40,
     radius: 12,
     horizontalPadding: 20,
+    compactHorizontalPadding: 14,
     gap: 8,
   },
   input: {
@@ -60,6 +62,20 @@ export const componentTokens = {
   menu: {
     maxHeight: 240,
     itemHeight: 48,
+  },
+  table: {
+    headerHeight: 48,
+    rowHeight: 64,
+    cellPaddingHorizontal: 16,
+    borderWidth: 1,
+    actionWidth: 96,
+    minColumnWidth: 120,
+  },
+  actionMenu: {
+    width: 184,
+    itemHeight: 48,
+    triggerSize: 44,
+    radius: 12,
   },
   layout: {
     screenPadding: 16,
