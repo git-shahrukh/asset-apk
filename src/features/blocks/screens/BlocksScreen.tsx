@@ -81,7 +81,7 @@ export function BlocksScreen({ navigation }: Props) {
           title={item.pluralName}
           subtitle={`Add ${item.name}`}
           cardWidth={cardWidth}
-          onPress={() => navigation.navigate('RecordForm', { blockId: item.id, blockName: item.name })}
+          onPress={() => navigation.navigate('BlockRecords', { blockId: item.id, blockName: item.name })}
         />
       )}
     />

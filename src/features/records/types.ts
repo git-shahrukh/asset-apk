@@ -3,6 +3,22 @@ export interface RecordItem {
   values: Record<string, unknown>;
 }
 
+export interface SavedRecord extends RecordItem {
+  blockId: string | null;
+  createdAt: string | null;
+  referenceNo: string | null;
+}
+
+export interface SavedRecordsPage {
+  totalRecord: number;
+  totalPage: number;
+  currentPage: number;
+  perPage: number;
+  nextPage: boolean;
+  prevPage: boolean;
+  records: SavedRecord[];
+}
+
 // A file chosen in an attachment field. `file` only exists in the browser.
 export interface PickedFile {
   uri: string;

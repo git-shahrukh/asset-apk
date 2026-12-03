@@ -1,9 +1,9 @@
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import type { Field } from '../../api/types';
 import { useAuth } from '../auth/store/authStore';
 import { canSeeField } from '../auth/policies/fieldPermissions';
 import { queryClient } from '../../services/api/queryClient';
-import { createRecord, getFields, getRecords } from './api/recordsApi';
+import { createRecord, deleteRecord, getFields, getRecords, getSavedRecords, updateRecord } from './api/recordsApi';
 import { getUsers } from './api/userOptionsApi';
 import type { FormValues } from './types';
 
@@ -22,6 +22,15 @@ export function useFields(blockId: string) {
     refetchInterval: FIELDS_REFRESH_INTERVAL_MS,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+  });
+}
+
+export function useSavedRecords(blockId: string) {
+  return useInfiniteQuery({
+    queryKey: ['records', blockId],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => getSavedRecords(blockId, pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextPage ? lastPage.currentPage + 1 : undefined,
   });
 }
 
@@ -91,5 +100,24 @@ export function useCreateRecord(blockId: string) {
       queryClient.invalidateQueries({ queryKey: ['records', blockId] });
       queryClient.invalidateQueries({ queryKey: ['relationOptions', blockId] });
     },
+  });
+}
+
+function invalidateRecordQueries(blockId: string) {
+  queryClient.invalidateQueries({ queryKey: ['records', blockId] });
+  queryClient.invalidateQueries({ queryKey: ['relationOptions', blockId] });
+}
+
+export function useUpdateRecord(blockId: string, recordId: string) {
+  return useMutation({
+    mutationFn: (values: FormValues) => updateRecord(blockId, recordId, relationIdsToNames(blockId, values)),
+    onSuccess: () => invalidateRecordQueries(blockId),
+  });
+}
+
+export function useDeleteRecord(blockId: string) {
+  return useMutation({
+    mutationFn: (recordId: string) => deleteRecord(blockId, recordId),
+    onSuccess: () => invalidateRecordQueries(blockId),
   });
 }

@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCreateRecord, useFields } from '../queries';
+import { useCreateRecord, useFields, useUpdateRecord } from '../queries';
 import { EmptyView, ErrorView, Loader, showPopup } from '../../../components/ui';
 import { DynamicForm } from '../components/DynamicForm';
 import type { RootStackParamList } from '../../../navigation/types';
@@ -7,9 +7,11 @@ import type { RootStackParamList } from '../../../navigation/types';
 type Props = NativeStackScreenProps<RootStackParamList, 'RecordForm'>;
 
 export function RecordFormScreen({ route, navigation }: Props) {
-  const { blockId, blockName } = route.params;
+  const { blockId, blockName, recordId, initialValues } = route.params;
   const { data: fields, isLoading, error, refetch } = useFields(blockId);
   const createRecord = useCreateRecord(blockId);
+  const updateRecord = useUpdateRecord(blockId, recordId ?? '');
+  const editing = !!recordId;
 
   if (isLoading) return <Loader />;
   if (error) return <ErrorView message={error.message} onRetry={refetch} />;
@@ -18,11 +20,13 @@ export function RecordFormScreen({ route, navigation }: Props) {
   return (
     <DynamicForm
       fields={fields}
-      submitLabel="Save"
+      initialValues={initialValues}
+      submitLabel={editing ? 'Update' : 'Save'}
       onSubmit={async (values) => {
-        await createRecord.mutateAsync(values);
+        if (editing) await updateRecord.mutateAsync(values);
+        else await createRecord.mutateAsync(values);
         navigation.goBack();
-        showPopup('Data saved', `${blockName} was saved successfully.`);
+        showPopup(editing ? 'Record updated' : 'Data saved', `${blockName} was ${editing ? 'updated' : 'saved'} successfully.`);
       }}
     />
   );

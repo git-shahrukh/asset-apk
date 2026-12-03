@@ -8,6 +8,7 @@ import { AnimatedPressable, Loader } from '../components/ui';
 import { BlocksScreen } from '../features/blocks/screens/BlocksScreen';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RecordFormScreen } from '../features/records/screens/RecordFormScreen';
+import { BlockRecordsScreen } from '../features/records/screens/BlockRecordsScreen';
 import OcrTestScreen from '../features/scanning/screens/OcrTestScreen';
 import { componentTokens, spacing, typography, useTheme } from '../theme';
 import type { RootStackParamList } from './types';
@@ -72,9 +73,14 @@ export function Navigation() {
               }}
             />
             <Stack.Screen
+              name="BlockRecords"
+              component={BlockRecordsScreen}
+              options={({ route }) => ({ title: route.params.blockName })}
+            />
+            <Stack.Screen
               name="RecordForm"
               component={RecordFormScreen}
-              options={({ route }) => ({ title: `New ${route.params.blockName}` })}
+              options={({ route }) => ({ title: `${route.params.recordId ? 'Edit' : 'New'} ${route.params.blockName}` })}
             />
             <Stack.Screen name="OcrTest" component={OcrTestScreen} options={{ title: 'OCR Test' }} />
           </>
