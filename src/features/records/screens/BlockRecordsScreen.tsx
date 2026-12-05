@@ -9,6 +9,8 @@ import type { RootStackParamList } from '../../../navigation/types';
 import { componentTokens, spacing, typography, useTheme } from '../../../theme';
 import { recordTitle } from '../api/recordsApi';
 import { useDeleteRecord, useFields, useSavedRecords } from '../queries';
+import { hasPermission } from '../../auth/policies/permissions';
+import { useAuth } from '../../auth/store/authStore';
 import type { SavedRecord } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BlockRecords'>;
@@ -33,6 +35,11 @@ function columnWidth(field: Field) {
 export function BlockRecordsScreen({ route, navigation }: Props) {
   const { blockId, blockName } = route.params;
   const { theme } = useTheme();
+  const permissions = useAuth((s) => s.user?.permissions);
+  const canRead = hasPermission(permissions, blockId, 'read');
+  const canCreate = hasPermission(permissions, blockId, 'create');
+  const canUpdate = hasPermission(permissions, blockId, 'update');
+  const canDelete = hasPermission(permissions, blockId, 'delete');
   const fieldsQuery = useFields(blockId);
   const recordsQuery = useSavedRecords(blockId);
   const deleteRecord = useDeleteRecord(blockId);
@@ -74,8 +81,9 @@ export function BlockRecordsScreen({ route, navigation }: Props) {
     if (!searchQuery) return true;
     return columns.some((column) => (column.getFilterValue?.(record) ?? '').toLowerCase().includes(searchQuery));
   }), [columns, records, searchQuery]);
-  const createLabel = blockName.toLowerCase().includes('registration') ? 'New registration' : 'New record';
+  const createLabel = blockName.toLowerCase().includes('registration') ? 'Register' : 'Add record';
 
+  if (!canRead) return <EmptyView title="Access restricted" message="You do not have permission to view this module." icon="lock-closed-outline" />;
   if (fieldsQuery.isLoading || recordsQuery.isLoading) return <Loader />;
   if (fieldsQuery.error || recordsQuery.error) return <ErrorView message={(fieldsQuery.error ?? recordsQuery.error)?.message ?? 'Unable to load records.'} onRetry={retry} />;
 
@@ -104,22 +112,24 @@ export function BlockRecordsScreen({ route, navigation }: Props) {
                   right={<Ionicons name="search-outline" size={componentTokens.iconSize.medium} color={theme.colors.textSecondary} />}
                 />
               </View>
-              <Button compact title={createLabel} icon="add-outline" onPress={() => navigation.navigate('RecordForm', { blockId, blockName })} />
+              {canCreate ? (
+                <Button compact title={createLabel} icon="add-outline" onPress={() => navigation.navigate('RecordForm', { blockId, blockName })} />
+              ) : null}
             </View>
           </View>
         )}
-        renderActions={(record) => (
+        renderActions={canUpdate || canDelete ? (record) => (
           <RowActionMenu
-            onEdit={() => navigation.navigate('RecordForm', { blockId, blockName, recordId: record.id, initialValues: record.values })}
-            onDelete={() => {
+            onEdit={canUpdate ? () => navigation.navigate('RecordForm', { blockId, blockName, recordId: record.id, initialValues: record.values }) : undefined}
+            onDelete={canDelete ? () => {
               deleteRecord.mutate(record.id, {
                 onSuccess: () => showPopup('Record deleted', `${recordTitle(record, fields)} was deleted successfully.`),
                 onError: (error) => showPopup('Delete failed', error instanceof Error ? error.message : 'Unable to delete this record.'),
               });
-            }}
+            } : undefined}
             disabled={deleteRecord.isPending}
           />
-        )}
+        ) : undefined}
         refreshing={recordsQuery.isRefetching || fieldsQuery.isRefetching}
         onRefresh={retry}
         onEndReached={() => {
@@ -140,8 +150,8 @@ const styles = StyleSheet.create({
   eyebrow: { ...typography.label, textTransform: 'uppercase', letterSpacing: 0.8 },
   pageTitle: { ...typography.title, marginTop: spacing.xs },
   pageMeta: { ...typography.bodySmall, marginTop: spacing.xs },
-  actionRow: { width: '100%', flexDirection: 'column', alignItems: 'stretch', gap: spacing.sm },
-  searchBox: { flex: 1, minWidth: 0 },
+  actionRow: { width: '100%', flexDirection: 'column', alignItems: 'flex-end', gap: spacing.sm },
+  searchBox: { width: '100%', minWidth: 0 },
   emptyList: { justifyContent: 'flex-start' },
   cellText: { ...typography.bodySmall },
   footer: { marginVertical: spacing.md },

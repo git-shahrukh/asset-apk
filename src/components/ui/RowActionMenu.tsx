@@ -40,7 +40,8 @@ export function RowActionMenu({ onEdit, onDelete, disabled = false, accessibilit
   const [opacity] = useState(() => new Animated.Value(0));
   const [scale] = useState(() => new Animated.Value(0.96));
   const useNativeDriver = Platform.OS !== 'web';
-  const menuHeight = componentTokens.actionMenu.itemHeight * 2 + componentTokens.table.borderWidth * 2;
+  const visibleActionCount = Number(!!onEdit) + Number(!!onDelete);
+  const menuHeight = componentTokens.actionMenu.itemHeight * visibleActionCount + componentTokens.table.borderWidth * 2;
 
   const animate = (open: boolean, after?: () => void) => {
     Animated.parallel([
@@ -56,7 +57,7 @@ export function RowActionMenu({ onEdit, onDelete, disabled = false, accessibilit
     }
     animate(false, () => {
       setVisible(false);
-      after?.();
+      if (after) setTimeout(after, 0);
     });
   };
 

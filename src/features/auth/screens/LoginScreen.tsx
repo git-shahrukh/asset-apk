@@ -61,9 +61,10 @@ export function LoginScreen() {
           <View style={styles.header}>
             <View style={styles.logoFrame}>
               <Image
-                source={require('../../../../assets/logo-transparent.png')}
-                style={[styles.logo, { tintColor: theme.colors.onPrimaryContainer }]}
+                source={require('../../../../assets/asset logo.png')}
+                style={styles.logo}
                 resizeMode="contain"
+                accessibilityLabel="Asset Management logo"
               />
             </View>
             <Text style={[styles.appName, { color: theme.colors.textPrimary }]}>Asset Management</Text>
@@ -140,8 +141,8 @@ const styles = StyleSheet.create({
   modeToggleRow: { width: '100%', alignItems: 'flex-end', marginBottom: spacing.sm },
   modeToggle: { minWidth: componentTokens.touchTarget.minimum, minHeight: componentTokens.touchTarget.minimum, alignItems: 'center', justifyContent: 'center' },
   header: { alignItems: 'center', marginBottom: spacing.xxl },
-  logoFrame: { width: componentTokens.brand.frameSize, height: componentTokens.brand.frameSize, marginBottom: spacing.lg, alignItems: 'center', justifyContent: 'center' },
-  logo: { width: componentTokens.brand.frameSize, height: componentTokens.brand.frameSize },
+  logoFrame: { width: componentTokens.brand.frameSize, height: componentTokens.brand.frameSize, marginBottom: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: shape.large, overflow: 'hidden' },
+  logo: { width: '100%', height: '100%' },
   appName: { ...typography.headline, textAlign: 'center' },
   subtitle: { ...typography.bodySmall, marginTop: spacing.sm, textAlign: 'center' },
   card: { padding: spacing.xl, ...elevation.medium },

@@ -5,5 +5,4 @@ export type RootStackParamList = {
   Blocks: undefined;
   BlockRecords: { blockId: string; blockName: string };
   RecordForm: { blockId: string; blockName: string; recordId?: string; initialValues?: FormValues };
-  OcrTest: undefined;
 };

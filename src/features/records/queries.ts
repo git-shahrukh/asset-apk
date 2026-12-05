@@ -2,6 +2,7 @@ import { queryOptions, useInfiniteQuery, useMutation, useQuery } from '@tanstack
 import type { Field } from '../../api/types';
 import { useAuth } from '../auth/store/authStore';
 import { canSeeField } from '../auth/policies/fieldPermissions';
+import { hasPermission, permissionError } from '../auth/policies/permissions';
 import { queryClient } from '../../services/api/queryClient';
 import { createRecord, deleteRecord, getFields, getRecords, getSavedRecords, updateRecord } from './api/recordsApi';
 import { getUsers } from './api/userOptionsApi';
@@ -16,8 +17,11 @@ const fieldsQuery = (blockId: string) =>
 // Active fields of a block that the current role is allowed to see.
 export function useFields(blockId: string) {
   const roleSlug = useAuth((s) => s.user?.roleSlug);
+  const permissions = useAuth((s) => s.user?.permissions);
+  const canRead = hasPermission(permissions, blockId, 'read');
   return useQuery({
     ...fieldsQuery(blockId),
+    enabled: canRead,
     select: (fields) => fields.filter((f) => canSeeField(f, roleSlug)),
     refetchInterval: FIELDS_REFRESH_INTERVAL_MS,
     refetchOnWindowFocus: true,
@@ -26,10 +30,12 @@ export function useFields(blockId: string) {
 }
 
 export function useSavedRecords(blockId: string) {
+  const permissions = useAuth((s) => s.user?.permissions);
   return useInfiniteQuery({
     queryKey: ['records', blockId],
     initialPageParam: 1,
     queryFn: ({ pageParam }) => getSavedRecords(blockId, pageParam),
+    enabled: hasPermission(permissions, blockId, 'read'),
     getNextPageParam: (lastPage) => lastPage.nextPage ? lastPage.currentPage + 1 : undefined,
   });
 }
@@ -50,9 +56,10 @@ export function useSavedRecords(blockId: string) {
 //   });
 // }
 export function useRelationOptions(blockId?: string) {
+  const permissions = useAuth((s) => s.user?.permissions);
   return useQuery({
     queryKey: ['relationOptions', blockId],
-    enabled: !!blockId,
+    enabled: !!blockId && hasPermission(permissions, blockId, 'read'),
     staleTime: 60_000,
     queryFn: async () => {
       const records = await getRecords(blockId!);
@@ -66,9 +73,10 @@ export function useRelationOptions(blockId?: string) {
 
 export function useUserOptions() {
   const clientId = useAuth((s) => s.user?.clientId);
+  const permissions = useAuth((s) => s.user?.permissions);
   return useQuery({
     queryKey: ['userOptions', clientId],
-    enabled: !!clientId,
+    enabled: !!clientId && hasPermission(permissions, 'users', 'read'),
     staleTime: 5 * 60_000,
     queryFn: () => getUsers(clientId!),
   });
@@ -94,8 +102,12 @@ function relationIdsToNames(blockId: string, values: FormValues): FormValues {
 }
 
 export function useCreateRecord(blockId: string) {
+  const permissions = useAuth((s) => s.user?.permissions);
   return useMutation({
-    mutationFn: (values: FormValues) => createRecord(blockId, relationIdsToNames(blockId, values)),
+    mutationFn: (values: FormValues) => {
+      if (!hasPermission(permissions, blockId, 'create')) throw permissionError(blockId, 'create');
+      return createRecord(blockId, relationIdsToNames(blockId, values));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['records', blockId] });
       queryClient.invalidateQueries({ queryKey: ['relationOptions', blockId] });
@@ -109,15 +121,23 @@ function invalidateRecordQueries(blockId: string) {
 }
 
 export function useUpdateRecord(blockId: string, recordId: string) {
+  const permissions = useAuth((s) => s.user?.permissions);
   return useMutation({
-    mutationFn: (values: FormValues) => updateRecord(blockId, recordId, relationIdsToNames(blockId, values)),
+    mutationFn: (values: FormValues) => {
+      if (!hasPermission(permissions, blockId, 'update')) throw permissionError(blockId, 'update');
+      return updateRecord(blockId, recordId, relationIdsToNames(blockId, values));
+    },
     onSuccess: () => invalidateRecordQueries(blockId),
   });
 }
 
 export function useDeleteRecord(blockId: string) {
+  const permissions = useAuth((s) => s.user?.permissions);
   return useMutation({
-    mutationFn: (recordId: string) => deleteRecord(blockId, recordId),
+    mutationFn: (recordId: string) => {
+      if (!hasPermission(permissions, blockId, 'delete')) throw permissionError(blockId, 'delete');
+      return deleteRecord(blockId, recordId);
+    },
     onSuccess: () => invalidateRecordQueries(blockId),
   });
 }

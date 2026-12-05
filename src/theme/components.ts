@@ -38,7 +38,7 @@ export const componentTokens = {
     iconSize: 56,
   },
   brand: {
-    frameSize: 88,
+    frameSize: 128,
     logoSize: 64,
   },
   image: {

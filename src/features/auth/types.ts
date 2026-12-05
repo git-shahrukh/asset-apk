@@ -5,7 +5,14 @@ export interface User {
   roleName: string;
   roleSlug: string;
   clientId: string | null;
-  permissions: unknown[];
+  permissions: Permission[];
+}
+
+export type PermissionAction = 'create' | 'read' | 'update' | 'delete';
+
+export interface Permission {
+  resource: string;
+  action: string[];
 }
 
 export interface Session {

@@ -188,6 +188,17 @@ const SUGGEST_DELAY_MS = 400;  // wait this long after the last keystroke
 // 6 decimals is about 10 cm, more than enough for placing an asset.
 const round = (value: number) => Number(value.toFixed(6));
 
+function toPlace(value: unknown): Place {
+  if (typeof value === 'string') return { location: value, latitude: null, longitude: null };
+  if (typeof value !== 'object' || value === null) return EMPTY;
+  const candidate = value as Partial<Place>;
+  return {
+    location: typeof candidate.location === 'string' ? candidate.location : '',
+    latitude: typeof candidate.latitude === 'number' ? candidate.latitude : null,
+    longitude: typeof candidate.longitude === 'number' ? candidate.longitude : null,
+  };
+}
+
 // WebView on a phone, iframe in the browser. Both show the same page.
 function MapFrame({ html, onPin }: { html: string; onPin: (pin: Pin) => void }) {
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
@@ -224,7 +235,7 @@ function MapFrame({ html, onPin }: { html: string; onPin: (pin: Pin) => void }) 
 // The backend's "location" field. Moving the pin fills in the location, latitude and longitude.
 export function LocationField({ value, onChange, onBlur, hasError, inputRef, onCoordinates }: FieldProps) {
   const { theme } = useTheme();
-  const [place, setPlace] = useState<Place>(value || EMPTY);
+  const [place, setPlace] = useState<Place>(() => toPlace(value));
   // Only changing this reloads the map. It starts at the saved pin if the row was re-created.
   const [center, setCenter] = useState(() =>
     place.latitude !== null && place.longitude !== null

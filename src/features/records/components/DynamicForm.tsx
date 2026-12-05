@@ -19,7 +19,10 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const FOCUS_DELAY_MS = 350; // lets the scroll finish, so a row that was off screen exists
 const DURATION_PATTERN = /^\d{1,4}:[0-5]?\d$/; // H:MM, minutes 0-59
 // A location counts as filled in once it has an address, because the address is what gets saved.
-const hasPlace = (v: Place | '') => !!v && v.location.trim() !== '';
+const hasPlace = (v: unknown): v is Place => {
+  if (typeof v !== 'object' || v === null || !('location' in v)) return false;
+  return typeof (v as { location?: unknown }).location === 'string' && (v as { location: string }).location.trim() !== '';
+};
 
 // ---------- Validation rules, built from each field's type + isRequired ----------
 function fieldSchema(field: Field) {
@@ -110,14 +113,49 @@ function buildSchema(fields: Field[]) {
   return z.object(shape);
 }
 
+function firstValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
+
 function toInputValue(value: unknown): string {
+  value = firstValue(value);
   if (value == null) return '';
-  if (typeof value === 'object' && 'id' in value) return String((value as { id: unknown }).id);
+  if (typeof value === 'object') {
+    const objectValue = value as { id?: unknown; value?: unknown; name?: unknown; label?: unknown };
+    const selected = objectValue.id ?? objectValue.value ?? objectValue.name ?? objectValue.label;
+    if (selected != null) return String(selected);
+  }
   return String(value);
 }
 
+function toLocationValue(value: unknown): Place | '' {
+  if (typeof value === 'string') return { location: value, latitude: null, longitude: null };
+  if (typeof value !== 'object' || value === null) return '';
+  const candidate = value as Partial<Place>;
+  return {
+    location: typeof candidate.location === 'string' ? candidate.location : '',
+    latitude: typeof candidate.latitude === 'number' ? candidate.latitude : null,
+    longitude: typeof candidate.longitude === 'number' ? candidate.longitude : null,
+  };
+}
+
+function toDurationValue(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const hours = Math.floor(value / 60);
+    const minutes = value % 60;
+    return `${hours}:${String(minutes).padStart(2, '0')}`;
+  }
+  return toInputValue(value);
+}
+
 function buildDefaults(fields: Field[], initial?: FormValues): FormValues {
-  return Object.fromEntries(fields.map((f) => [f.id, toInputValue(initial?.[f.id])]));
+  return Object.fromEntries(fields.map((field) => {
+    const value = initial?.[field.id];
+    if (field.type === 'location') return [field.id, toLocationValue(value)];
+    if (field.type === 'duration') return [field.id, toDurationValue(value)];
+    return [field.id, toInputValue(value)];
+  }));
 }
 
 // ---------- Component ----------

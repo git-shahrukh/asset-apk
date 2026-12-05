@@ -9,7 +9,6 @@ import { BlocksScreen } from '../features/blocks/screens/BlocksScreen';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RecordFormScreen } from '../features/records/screens/RecordFormScreen';
 import { BlockRecordsScreen } from '../features/records/screens/BlockRecordsScreen';
-import OcrTestScreen from '../features/scanning/screens/OcrTestScreen';
 import { componentTokens, spacing, typography, useTheme } from '../theme';
 import type { RootStackParamList } from './types';
 
@@ -82,7 +81,6 @@ export function Navigation() {
               component={RecordFormScreen}
               options={({ route }) => ({ title: `${route.params.recordId ? 'Edit' : 'New'} ${route.params.blockName}` })}
             />
-            <Stack.Screen name="OcrTest" component={OcrTestScreen} options={{ title: 'OCR Test' }} />
           </>
         ) : (
           <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />

@@ -1,4 +1,4 @@
-const { withAndroidManifest, withGradleProperties } = require('expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 const DEPENDENCY_META_NAME = 'com.google.mlkit.vision.DEPENDENCIES';
 
@@ -28,21 +28,5 @@ module.exports = function withMlKitOcr(config) {
     return config;
   });
 
-  return withGradleProperties(config, (config) => {
-    const property = config.modResults.find(
-      (item) => item.type === 'property' && item.key === 'android.enableMinifyInReleaseBuilds',
-    );
-
-    if (property) {
-      property.value = 'false';
-    } else {
-      config.modResults.push({
-        type: 'property',
-        key: 'android.enableMinifyInReleaseBuilds',
-        value: 'false',
-      });
-    }
-
-    return config;
-  });
+  return config;
 };

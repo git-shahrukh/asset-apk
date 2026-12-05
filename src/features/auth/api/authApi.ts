@@ -1,5 +1,5 @@
 import { ApiError, api } from '../../../services/api/client';
-import type { Session, User } from '../types';
+import type { Permission, Session, User } from '../types';
 
 const LOGIN_PATH = '/auth/login';
 
@@ -45,6 +45,23 @@ function toUser(u: RawUser): User {
     roleName: u.role?.name ?? '',
     roleSlug: u.role?.slug ?? '',
     clientId: u.client?.id ?? null,
-    permissions: u.permissions ?? [],
+    permissions: toPermissions(u.permissions),
   };
+}
+
+function toPermissions(value: unknown): Permission[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((entry) => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return [];
+
+    const permission = entry as { resource?: unknown; action?: unknown };
+    if (typeof permission.resource !== 'string') return [];
+
+    const actions = Array.isArray(permission.action)
+      ? permission.action.filter((action): action is string => typeof action === 'string')
+      : typeof permission.action === 'string' ? [permission.action] : [];
+
+    return actions.length ? [{ resource: permission.resource, action: actions }] : [];
+  });
 }
